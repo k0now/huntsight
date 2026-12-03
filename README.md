@@ -5,6 +5,10 @@
 Browser extension (Chrome and Firefox) that estimates a site's monthly visits,
 with a 12-month chart. Click the icon on any page.
 
+Use case: before committing to a bug bounty program or VDP, check that its
+targets actually have users. Real traffic means real impact, and a stronger
+report.
+
 No lookup limit, no account, no API key. The rankings are stored locally, so
 the sites you check are never sent anywhere.
 
