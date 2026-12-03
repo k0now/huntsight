@@ -1,0 +1,64 @@
+{
+  "generated": "2026-12-03",
+  "source": "analytics.usa.gov (30-day visits) x CrUX top 1M",
+  "samples": 523,
+  "model": {
+    "intercept": 11.1655,
+    "slope": -1.0073,
+    "range68": [
+      -0.5625,
+      0.3955
+    ]
+  },
+  "buckets": {
+    "1000": {
+      "visits": 221673900.0,
+      "low": 60707500.0,
+      "high": 551107600.0,
+      "samples": 4,
+      "observedMedian": 109356865
+    },
+    "5000": {
+      "visits": 39532500.0,
+      "low": 10826300.0,
+      "high": 98282400.0,
+      "samples": 10,
+      "observedMedian": 36272836
+    },
+    "10000": {
+      "visits": 19865600.0,
+      "low": 5440400.0,
+      "high": 49388200.0,
+      "samples": 10,
+      "observedMedian": 23700130
+    },
+    "50000": {
+      "visits": 4194400.0,
+      "low": 1148700.0,
+      "high": 10427700.0,
+      "samples": 38,
+      "observedMedian": 4422810
+    },
+    "100000": {
+      "visits": 2332100.0,
+      "low": 638700.0,
+      "high": 5797800.0,
+      "samples": 57,
+      "observedMedian": 2555125
+    },
+    "500000": {
+      "visits": 494100.0,
+      "low": 135300.0,
+      "high": 1228400.0,
+      "samples": 213,
+      "observedMedian": 499015
+    },
+    "1000000": {
+      "visits": 151500.0,
+      "low": 41500.0,
+      "high": 376700.0,
+      "samples": 191,
+      "observedMedian": 149083
+    }
+  }
+}

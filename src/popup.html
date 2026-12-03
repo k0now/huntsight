@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>k0n visitor</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <img id="favicon" alt="" hidden>
+    <span id="host" class="host">—</span>
+    <button id="copy" class="icon" title="Copy summary" hidden>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>
+    </button>
+    <button id="refresh" class="icon" title="Check for new data">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>
+    </button>
+  </header>
+
+  <main id="view-main" hidden>
+    <div class="caption">
+      <span>Monthly visits</span>
+      <span id="month"></span>
+    </div>
+    <div id="value" class="value"></div>
+    <div class="subline">
+      <span id="range"></span>
+      <span id="delta"></span>
+    </div>
+    <p id="note" class="note" hidden></p>
+
+    <div class="chart">
+      <div id="readout" class="readout"></div>
+      <svg id="chart" viewBox="0 0 328 148" role="img" aria-label="Estimated monthly visits"></svg>
+    </div>
+
+    <dl class="facts">
+      <div><dt>CrUX rank</dt><dd id="crux-rank">—</dd></div>
+      <div><dt>Tranco rank</dt><dd id="tranco-rank">—</dd></div>
+      <div><dt>Listed</dt><dd id="listed">—</dd></div>
+    </dl>
+  </main>
+
+  <section id="view-setup" class="message" hidden>
+    <h1>Setting up</h1>
+    <p>Downloading the CrUX and Tranco rankings. This happens once (about 115&nbsp;MB), then the data updates itself every month.</p>
+    <div class="bar"><div id="setup-bar"></div></div>
+    <p id="setup-label" class="muted"></p>
+    <button id="grant" class="primary" hidden>Allow access</button>
+  </section>
+
+  <section id="view-empty" class="message" hidden>
+    <h1>Nothing to measure</h1>
+    <p>Open a website, then click the icon again.</p>
+  </section>
+
+  <footer id="status"></footer>
+</body>
+</html>

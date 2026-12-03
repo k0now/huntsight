@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "k0n visitor",
+  "version": "1.0.0",
+  "description": "Estimated monthly visits for the current site, from public CrUX and Tranco rankings. Unlimited, offline lookups.",
+  "minimum_chrome_version": "110",
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "k0n visitor",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "background": {
+    "service_worker": "src/background.js",
+    "scripts": ["src/background.js"],
+    "type": "module"
+  },
+  "permissions": ["activeTab", "storage", "unlimitedStorage", "alarms"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "k0n-visitor@k0n",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "host_permissions": [
+    "https://raw.githubusercontent.com/*",
+    "https://tranco-list.eu/*"
+  ]
+}
