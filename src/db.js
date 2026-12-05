@@ -1,12 +1,13 @@
 // IndexedDB storage shared by the background worker and the popup.
 //
-// Both lists are split into 256 shards by a hash of the hostname. Each shard
+// Each list is split into 256 shards by a hash of the hostname. Each shard
 // holds a sorted array of hostnames, so a lookup reads one small record and
 // does a binary search.
 //
 //   crux:   { id, months: ['202511', ...], hosts: [...], codes: Uint8Array }
 //           codes[i * months.length + m] = bucket code of hosts[i] in months[m]
 //   tranco: { id, domains: [...], ranks: Uint32Array }
+//   programs: { id, sites: [...], entries: [[program, ...], ...] }
 
 export const SHARDS = 256;
 
@@ -16,7 +17,7 @@ export const bucketOf = (code) => BUCKETS[code - 1] ?? null;
 export const codeOf = (bucket) => BUCKETS.indexOf(bucket) + 1;
 
 const DB_NAME = 'k0n-visitor';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise = null;
 
@@ -24,8 +25,9 @@ export function openDb() {
   dbPromise ??= new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
-      req.result.createObjectStore('crux', { keyPath: 'id' });
-      req.result.createObjectStore('tranco', { keyPath: 'id' });
+      for (const name of ['crux', 'tranco', 'programs']) {
+        if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name, { keyPath: 'id' });
+      }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -102,6 +104,13 @@ export async function lookupCrux(host) {
   if (i < 0) return null;
   const k = shard.months.length;
   return { months: shard.months, codes: Array.from(shard.codes.subarray(i * k, i * k + k)) };
+}
+
+export async function lookupPrograms(site) {
+  const shard = await getShard('programs', shardOf(site));
+  if (!shard) return [];
+  const i = search(shard.sites, site);
+  return i < 0 ? [] : shard.entries[i];
 }
 
 export async function lookupTranco(domain) {

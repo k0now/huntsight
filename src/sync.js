@@ -3,6 +3,7 @@
 
 import { ext } from './ext.js';
 import { SHARDS, codeOf, shardOf, getShardRange, putShards, clearStore } from './db.js';
+import { SOURCES, buildIndex } from './programs.js';
 
 const CRUX_BASE = 'https://raw.githubusercontent.com/zakird/crux-top-lists/main/data/global/';
 const TRANCO_URL = 'https://tranco-list.eu/top-1m.csv.zip';
@@ -13,6 +14,8 @@ const HOUR = 3600 * 1000;
 const CHECK_INTERVAL = 6 * HOUR;
 const TRANCO_MAX_AGE = 7 * 24 * HOUR;
 const TRANCO_MIN_AGE = 24 * HOUR;
+const PROGRAMS_MAX_AGE = 24 * HOUR;
+const PROGRAMS_MIN_AGE = HOUR;
 
 // Shards are merged in groups to keep memory use flat.
 const SHARD_GROUP = 32;
@@ -113,7 +116,7 @@ function recentMonths(count) {
 }
 
 async function exists(url) {
-  const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+  const res = await fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(20000) });
   if (res.ok) return true;
   if (res.status === 404) return false;
   throw new Error(`${new URL(url).hostname}: HTTP ${res.status}`);
@@ -241,6 +244,29 @@ async function syncTranco(onFraction) {
   await local.set('tranco', { updatedAt: Date.now() });
 }
 
+// ---------------------------------------------------------------- programs
+
+async function syncPrograms(onFraction) {
+  const names = Object.keys(SOURCES);
+  const data = {};
+  for (const [n, name] of names.entries()) {
+    const res = await fetch(SOURCES[name], { cache: 'no-store' });
+    if (!res.ok) throw new Error(`${name} list: HTTP ${res.status}`);
+    data[name] = await res.json();
+    await onFraction(((n + 1) / names.length) * 0.8);
+  }
+
+  const shards = Array.from({ length: SHARDS }, () => []);
+  for (const row of buildIndex(data)) shards[shardOf(row[0])].push(row);
+  const records = shards.map((rows, id) => {
+    rows.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+    return { id, sites: rows.map((r) => r[0]), entries: rows.map((r) => r[1]) };
+  });
+  await clearStore('programs');
+  await putShards('programs', records);
+  await local.set('programs', { updatedAt: Date.now() });
+}
+
 // ---------------------------------------------------------------- orchestration
 
 const monthLabel = (m) =>
@@ -253,10 +279,13 @@ const monthLabel = (m) =>
 async function run(force) {
   const crux = (await local.get('crux')) ?? { months: [], checkedAt: 0 };
   const tranco = await local.get('tranco');
+  const programs = await local.get('programs');
   const trancoAge = tranco ? Date.now() - tranco.updatedAt : Infinity;
+  const programsAge = programs ? Date.now() - programs.updatedAt : Infinity;
   const complete = crux.months.length === HISTORY_MONTHS;
+  const fresh = Date.now() - crux.checkedAt < CHECK_INTERVAL && trancoAge < TRANCO_MAX_AGE && programsAge < PROGRAMS_MAX_AGE;
 
-  if (!force && complete && Date.now() - crux.checkedAt < CHECK_INTERVAL && trancoAge < TRANCO_MAX_AGE) return;
+  if (!force && complete && fresh) return;
 
   status = {};
   await report({ running: true, error: null, label: 'Checking for new data', step: 0, steps: 0, fraction: 0 }, true);
@@ -265,16 +294,20 @@ async function run(force) {
     const wanted = await wantedMonths(crux.months);
     const missing = wanted.filter((m) => !crux.months.includes(m));
     const needTranco = trancoAge > (force ? TRANCO_MIN_AGE : TRANCO_MAX_AGE);
+    const needPrograms = programsAge > (force ? PROGRAMS_MIN_AGE : PROGRAMS_MAX_AGE);
 
     // Newest month first so lookups work early, then Tranco, then history.
     const jobs = missing.map((month) => ({ label: `CrUX ${monthLabel(month)}`, month }));
     if (needTranco) jobs.splice(Math.min(1, jobs.length), 0, { label: 'Tranco list', tranco: true });
+    if (needPrograms) jobs.splice(Math.min(2, jobs.length), 0, { label: 'Bug bounty programs', programs: true });
 
     for (const [n, job] of jobs.entries()) {
       const progress = (fraction) => report({ label: job.label, step: n + 1, steps: jobs.length, fraction });
       await progress(0);
       if (job.tranco) {
         await syncTranco(progress);
+      } else if (job.programs) {
+        await syncPrograms(progress);
       } else {
         crux.months = await addCruxMonth(job.month, crux.months, progress);
         await local.set('crux', { ...crux });

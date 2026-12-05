@@ -24,7 +24,7 @@
     "scripts": ["src/background.js"],
     "type": "module"
   },
-  "permissions": ["activeTab", "storage", "unlimitedStorage", "alarms"],
+  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage", "alarms"],
   "browser_specific_settings": {
     "gecko": {
       "id": "k0n-visitor@k0n",

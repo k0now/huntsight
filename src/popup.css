@@ -177,6 +177,45 @@ main { padding-top: 12px; }
 .facts dt { color: var(--muted); font-size: 11px; }
 .facts dd { margin: 1px 0 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* bug bounty */
+
+.bounty {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.bounty .caption { margin-bottom: 4px; }
+.bounty .caption span:last-child { text-transform: none; letter-spacing: 0; cursor: help; }
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  color: var(--fg);
+  text-decoration: none;
+  min-width: 0;
+}
+
+a.row:hover .row-main { text-decoration: underline; }
+
+.row-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.row-label { flex: none; width: 84px; color: var(--muted); }
+.row-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-meta { flex: none; color: var(--muted); font-size: 12px; }
+.row.muted, .row.muted .row-main { color: var(--muted); font-weight: 400; }
+
+.row a, .dorks a { color: var(--fg); text-decoration: none; }
+.row a:hover, .dorks a:hover { text-decoration: underline; }
+
+.tag { flex: none; font-size: 11px; color: var(--muted); }
+.tag.in { color: var(--up); }
+.tag.out { color: var(--down); }
+
+.dorks { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.dorks a { color: var(--muted); }
+
 /* messages */
 
 .message { padding: 18px 0 8px; }

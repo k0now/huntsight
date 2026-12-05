@@ -1,5 +1,7 @@
-import { bucketOf, lookupCrux, lookupTranco } from './db.js';
+import { bucketOf, lookupCrux, lookupPrograms, lookupTranco } from './db.js';
 import { ext, ORIGINS } from './ext.js';
+import { probe } from './probe.js';
+import { matchHost, siteOf } from './programs.js';
 
 const calibration = await (await fetch(ext.runtime.getURL('src/calibration.json'))).json();
 
@@ -21,6 +23,8 @@ const STALE_HEARTBEAT = 45 * 1000;
 const READOUT_HINT = 'Estimated visits per month';
 
 let host = null;
+let tabId = null;
+let origin = null;
 let summary = '';
 
 // ---------------------------------------------------------------- lookup
@@ -177,6 +181,137 @@ function drawChart(points) {
   readout.textContent = READOUT_HINT;
 }
 
+// ---------------------------------------------------------------- bug bounty
+
+function node(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function link(href, text, className) {
+  const a = node('a', className, text);
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noreferrer';
+  return a;
+}
+
+function row(label, value) {
+  const r = node('div', 'row');
+  const v = node('span', 'row-value');
+  v.append(...value);
+  r.append(node('span', 'row-label', label), v);
+  return r;
+}
+
+const STATUS = {
+  in: ['In scope', 'in'],
+  policy: ['Policy', ''],
+  related: ['Other assets', ''],
+  out: ['Out of scope', 'out'],
+};
+const ORDER = ['in', 'policy', 'related', 'out'];
+
+async function renderPrograms(meta) {
+  const box = $('programs');
+  box.replaceChildren();
+  if (!meta) {
+    box.append(node('div', 'row muted', 'Program lists not downloaded yet'));
+    return;
+  }
+
+  const found = (await lookupPrograms(siteOf(stripWww(host))))
+    .map((e) => ({ ...e, status: matchHost(e, host) }))
+    .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.b - a.b);
+
+  if (!found.length) {
+    box.append(node('div', 'row muted', 'No public program found'));
+    return;
+  }
+  for (const e of found.slice(0, 3)) {
+    const [label, cls] = STATUS[e.status];
+    const r = link(e.u, null, 'row');
+    r.title = e.u;
+    r.append(node('span', 'row-main', e.n), node('span', 'row-meta', `${e.p} · ${e.b ? 'Bounty' : 'VDP'}`), node('span', `tag ${cls}`, label));
+    box.append(r);
+  }
+  if (found.length > 3) box.append(node('div', 'row muted', `+${found.length - 3} more on this domain`));
+}
+
+function contactLink(value) {
+  const v = value.trim();
+  if (/^mailto:/i.test(v) || /^[^\s/@]+@[^\s/@]+$/.test(v)) {
+    const email = v.replace(/^mailto:/i, '');
+    return link(`mailto:${email}`, email);
+  }
+  try {
+    const u = new URL(v);
+    return link(u.href, `${u.hostname}${u.pathname.replace(/\/$/, '')}`);
+  } catch {
+    return document.createTextNode(v);
+  }
+}
+
+async function renderSiteChecks() {
+  const box = $('site-checks');
+  box.replaceChildren(node('div', 'row muted', 'Checking the site…'));
+
+  let result = null;
+  try {
+    result = await probe(tabId, origin);
+  } catch {
+    result = null;
+  }
+  box.replaceChildren();
+  if (!result) {
+    box.append(node('div', 'row muted', 'Could not check this page'));
+    return;
+  }
+
+  const txt = result.securityTxt;
+  if (txt) box.append(row('security.txt', [txt.contact[0] ? contactLink(txt.contact[0]) : link(txt.url, 'found')]));
+
+  // The policy named in security.txt comes first.
+  const declared = (txt?.policy ?? []).filter((u) => /^https?:/i.test(u)).map((url) => ({ url, title: '' }));
+  const pages = [...declared, ...result.pages, ...result.links.map((l) => ({ url: l.href, title: l.label }))];
+  // Same page found several ways: keep the first, with the best title.
+  const unique = new Map();
+  for (const p of pages) {
+    const key = p.url.replace(/\/+$/, '').toLowerCase();
+    const known = unique.get(key);
+    if (!known) unique.set(key, { ...p });
+    else if (!known.title) known.title = p.title;
+  }
+  const shown = [...unique.values()].slice(0, 2);
+  shown.forEach((p, i) => {
+    let text = p.title;
+    try {
+      const u = new URL(p.url);
+      text = text || `${u.hostname}${u.pathname.replace(/\/$/, '')}`;
+    } catch {}
+    box.append(row(i === 0 ? 'Policy page' : '', [link(p.url, text)]));
+  });
+
+  if (!txt && !shown.length) box.append(node('div', 'row muted', 'No security.txt or disclosure page found'));
+}
+
+function renderDorks() {
+  const site = siteOf(stripWww(host));
+  const brand = site.split('.')[0];
+  const google = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  const box = $('dorks');
+  box.replaceChildren(
+    'Search ',
+    link(google(`site:${site} ("vulnerability disclosure" OR "responsible disclosure" OR "security.txt" OR "report a vulnerability")`), 'policy'),
+    ' · ',
+    link(google(`"${site}" ("bug bounty" OR "vulnerability disclosure program")`), 'bug bounty'),
+    ' · ',
+    link(google(`"${brand}" (site:hackerone.com OR site:bugcrowd.com OR site:intigriti.com OR site:yeswehack.com)`), 'platforms'),
+  );
+}
+
 // ---------------------------------------------------------------- render
 
 function show(view) {
@@ -281,7 +416,7 @@ function renderStatus(status, crux) {
 }
 
 async function render({ lookup = true } = {}) {
-  const { crux, status } = await ext.storage.local.get(['crux', 'status']);
+  const { crux, status, programs } = await ext.storage.local.get(['crux', 'status', 'programs']);
   const running = renderStatus(status, crux);
 
   if (!host) return show('empty');
@@ -294,7 +429,7 @@ async function render({ lookup = true } = {}) {
   }
   if (lookup) {
     show('main');
-    await renderMain(crux);
+    await Promise.all([renderMain(crux), renderPrograms(programs)]);
   }
 }
 
@@ -308,7 +443,11 @@ async function init() {
   const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
   try {
     const url = new URL(tab?.url ?? '');
-    if (url.protocol === 'http:' || url.protocol === 'https:') host = url.hostname.toLowerCase();
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      host = url.hostname.toLowerCase();
+      origin = url.origin;
+      tabId = tab.id;
+    }
   } catch {
     host = null;
   }
@@ -333,10 +472,14 @@ async function init() {
 
   ext.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    render({ lookup: 'crux' in changes || 'tranco' in changes });
+    render({ lookup: 'crux' in changes || 'tranco' in changes || 'programs' in changes });
   });
 
   await render();
+  if (host) {
+    renderDorks();
+    renderSiteChecks();
+  }
   requestSync(false);
 }
 

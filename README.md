@@ -3,7 +3,8 @@
 # k0n visitor
 
 Browser extension (Chrome and Firefox) that estimates a site's monthly visits,
-with a 12-month chart. Click the icon on any page.
+with a 12-month chart, and tells you if the site runs a bug bounty or VDP.
+Click the icon on any page.
 
 Use case: before committing to a bug bounty program or VDP, check that its
 targets actually have users. Real traffic means real impact, and a stronger
@@ -50,6 +51,19 @@ converted to visits using real traffic figures from
 
 The [Tranco](https://tranco-list.eu) rank is shown alongside for reference.
 
+## Bug bounty check
+
+- Public programs on HackerOne, Bugcrowd, Intigriti, YesWeHack and others,
+  matched against their scope: in scope, out of scope, or other assets of the
+  same domain. Self-hosted programs come from disclose.io.
+- The site itself: links to a disclosure policy on the page, `security.txt`,
+  and the 10 most common policy paths (`/disclosure`, `/vdp`, ...). That's
+  about 13 small requests to the site, without cookies, cached for 6 hours.
+- Google dorks for anything the lists miss.
+
+Private programs aren't in any list, and lists go stale: always read the
+program's scope before testing.
+
 To rebuild the calibration: `python scripts/calibrate.py`
 
 ## Limits
@@ -63,6 +77,7 @@ To rebuild the calibration: `python scripts/calibrate.py`
 
 - CrUX top 1M via [zakird/crux-top-lists](https://github.com/zakird/crux-top-lists), monthly. CrUX data © Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [Tranco](https://tranco-list.eu) top 1M, weekly. Le Pochat et al., NDSS 2019.
+- Programs, daily: [arkadiyt/bounty-targets-data](https://github.com/arkadiyt/bounty-targets-data), [disclose/diodb](https://github.com/disclose/diodb), [projectdiscovery/public-bugbounty-programs](https://github.com/projectdiscovery/public-bugbounty-programs).
 - Calibration: US Digital Analytics Program, public domain.
 
 ## License
