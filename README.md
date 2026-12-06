@@ -14,8 +14,9 @@ Use case: before committing to a bug bounty program or VDP, check that its
 targets actually have users. Real traffic means real impact, and a stronger
 report.
 
-No lookup limit, no account, no API key. The rankings are stored locally, so
-the sites you check are never sent anywhere.
+No lookup limit, no account, no API key. The top 1M is stored locally; below
+it, the extension downloads one anonymous shard of the ranking (see
+[Privacy](#privacy)), so the sites you check are never sent anywhere.
 
 ## Install
 
@@ -41,7 +42,8 @@ their own.
 The estimate comes from the site's [CrUX](https://developer.chrome.com/docs/crux)
 popularity bucket (Google's monthly ranking of real Chrome traffic). Buckets are
 converted to visits using real traffic figures from
-[analytics.usa.gov](https://analytics.usa.gov): 523 sites matched against CrUX.
+[analytics.usa.gov](https://analytics.usa.gov): about 2,300 sites matched
+against CrUX.
 
 | CrUX bucket | Visits / month | Likely range |
 |---|---|---|
@@ -52,6 +54,12 @@ converted to visits using real traffic figures from
 | Top 100K | ~2.3M | 640K – 5.8M |
 | Top 500K | ~490K | 135K – 1.2M |
 | Top 1M | ~150K | 42K – 380K |
+| Top 5M | ~25K | 8.3K – 85K |
+| Top 10M | ~8.3K | 2.1K – 25K |
+| Top 50M | ~4.1K | 2.1K – 12K |
+
+Sites too small to be ranked by CrUX at all are likely under ~5K visits a
+month.
 
 The [Tranco](https://tranco-list.eu) rank is shown alongside for reference.
 
@@ -74,19 +82,24 @@ To rebuild the calibration: `python scripts/calibrate.py`
 
 - It's an estimate, usually within a factor of 2 to 3. Good for order of
   magnitude, not exact numbers.
-- Sites outside the top 1M show as "under ~42K".
+- Below the top 1M there is no monthly history, only the latest month.
+- The lowest ranges are capped by the calibration data, which only lists sites
+  with at least ~2K visits.
 - Top 1K to 10K buckets are based on few samples.
 
 ## Data sources
 
-- CrUX top 1M via [zakird/crux-top-lists](https://github.com/zakird/crux-top-lists), monthly. CrUX data © Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- CrUX top 1M via [zakird/crux-top-lists](https://github.com/zakird/crux-top-lists), monthly, and below the top 1M via [k0now/huntsight-data](https://github.com/k0now/huntsight-data). CrUX data © Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [Tranco](https://tranco-list.eu) top 1M, weekly. Le Pochat et al., NDSS 2019.
 - Programs, daily: [arkadiyt/bounty-targets-data](https://github.com/arkadiyt/bounty-targets-data), [disclose/diodb](https://github.com/disclose/diodb), [projectdiscovery/public-bugbounty-programs](https://github.com/projectdiscovery/public-bugbounty-programs).
 - Calibration: US Digital Analytics Program, public domain.
 
 ## Privacy
 
-No data is collected. See [PRIVACY.md](PRIVACY.md).
+No data is collected. For sites outside the top 1M, the extension downloads
+the shard of the ranking that would contain the site: a file named after the
+first 3 characters of the site's SHA-256 hash, shared by about 4,000 sites. The
+site name itself is never sent. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

@@ -1,5 +1,6 @@
 import { bucketOf, lookupCrux, lookupPrograms, lookupTranco } from './db.js';
 import { ext, ORIGINS } from './ext.js';
+import { lookupDeep } from './deep.js';
 import { probe } from './probe.js';
 import { matchHost, siteOf } from './programs.js';
 
@@ -18,6 +19,7 @@ const monthShort = (m) => monthDate(m).toLocaleString('en', { month: 'short', ti
 const bucketLabel = (b) => `Top ${fmt(b)}`;
 const estimate = (b) => calibration.buckets[String(b)] ?? null;
 const FLOOR = estimate(1000000).low;
+const inTop = (b) => b != null && b <= 1000000;
 
 const STALE_HEARTBEAT = 45 * 1000;
 const READOUT_HINT = 'Estimated visits per month';
@@ -64,6 +66,24 @@ async function findCrux(h) {
     if (codes) return { codes, matched: p, parent: true };
   }
   return null;
+}
+
+// Below the top 1M: the site itself, then its parent domains. Returns
+// { month, bucket, matched } (bucket null if not ranked), or null if the data
+// could not be fetched.
+async function findDeep(h) {
+  const candidates = [stripWww(h), ...parents(stripWww(h))].slice(0, 3);
+  let first = null;
+  try {
+    for (const site of candidates) {
+      const r = await lookupDeep(site);
+      first ??= { ...r, matched: site };
+      if (r.bucket) return { ...r, matched: site };
+    }
+  } catch {
+    return null;
+  }
+  return first;
 }
 
 async function findTranco(h) {
@@ -330,12 +350,26 @@ async function renderMain(cruxMeta) {
 
   const last = points.at(-1);
   const prev = points.at(-2);
+  let matched = crux?.parent ? crux.matched : null;
+
+  // Not in the top 1M this month: look further down the CrUX ranking.
+  const deep = last.value == null ? await findDeep(host) : null;
+  const deepPoint = deep?.bucket && points.find((p) => p.month === deep.month);
+  if (deepPoint) {
+    Object.assign(deepPoint, { bucket: deep.bucket, value: estimate(deep.bucket).visits,
+      low: estimate(deep.bucket).low, high: estimate(deep.bucket).high });
+    matched = deep.matched === stripWww(host) ? null : deep.matched;
+  }
+  const unranked = last.value == null && deep != null && !deep.bucket;
 
   $('month').textContent = monthLong(last.month);
 
   if (last.value != null) {
     $('value').textContent = `~${fmt(last.value)}`;
     $('range').textContent = `likely ${fmt(last.low)} – ${fmt(last.high)}`;
+  } else if (unranked) {
+    $('value').textContent = 'Not ranked';
+    $('range').textContent = 'too little Chrome traffic to be ranked, likely under ~5K';
   } else {
     $('value').textContent = `< ${fmt(FLOOR)}`;
     $('range').textContent = 'not in the CrUX top 1M';
@@ -344,7 +378,7 @@ async function renderMain(cruxMeta) {
   const delta = $('delta');
   delta.className = '';
   delta.textContent = '';
-  if (prev && prev.bucket !== last.bucket) {
+  if (prev && prev.bucket !== last.bucket && (prev.bucket || inTop(last.bucket))) {
     const name = monthShort(prev.month);
     if (!prev.bucket) {
       delta.textContent = 'new in top 1M';
@@ -360,23 +394,25 @@ async function renderMain(cruxMeta) {
   }
 
   const note = $('note');
-  note.hidden = !crux?.parent;
-  if (crux?.parent) note.textContent = `${host} is not listed on its own. Showing ${crux.matched}.`;
+  note.hidden = !matched;
+  if (matched) note.textContent = `${host} is not listed on its own. Showing ${matched}.`;
 
   drawChart(points);
 
-  const listed = points.filter((p) => p.value != null).length;
-  $('crux-rank').textContent = last.bucket ? bucketLabel(last.bucket) : 'Not listed';
+  const listed = points.filter((p) => inTop(p.bucket)).length;
+  $('crux-rank').textContent = last.bucket ? bucketLabel(last.bucket) : unranked ? 'Not ranked' : 'Not listed';
   $('tranco-rank').textContent = tranco ? `#${whole.format(tranco.rank)}` : 'Not listed';
   $('tranco-rank').title = tranco ? `Tranco rank of ${tranco.matched}` : '';
   $('listed').textContent = `${listed} of ${months.length} mo`;
 
-  const subject = crux?.parent ? `${host} (via ${crux.matched})` : host;
+  const subject = matched ? `${host} (via ${matched})` : host;
   summary = last.value != null
     ? `${subject}: ~${fmt(last.value)} visits/month (likely ${fmt(last.low)}–${fmt(last.high)}), ` +
       `CrUX ${bucketLabel(last.bucket)} in ${monthLong(last.month)}` +
       (tranco ? `, Tranco #${whole.format(tranco.rank)}` : '')
-    : `${subject}: under ~${fmt(FLOOR)} visits/month (not in the CrUX top 1M, ${monthLong(last.month)})`;
+    : unranked
+      ? `${subject}: not ranked by CrUX in ${monthLong(last.month)}, likely under ~5K visits/month`
+      : `${subject}: under ~${fmt(FLOOR)} visits/month (not in the CrUX top 1M, ${monthLong(last.month)})`;
   $('copy').hidden = false;
 }
 

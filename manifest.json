@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Huntsight",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Monthly traffic estimate of any site, and whether it runs a bug bounty or VDP. Unlimited, local data, no account.",
   "minimum_chrome_version": "110",
   "action": {

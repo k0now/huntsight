@@ -13,6 +13,10 @@ towards a log-log line fitted through those medians:
 The uncertainty range is the central 68% of real sites around their bucket
 median (16th to 84th percentile).
 
+Below the top 1M, ranks come from the huntsight-data shards (top 5M, 10M and
+50M). Those buckets have hundreds of samples each, so their estimate and range
+are taken directly from the observed sites.
+
 Usage:
     python calibrate.py               # downloads the inputs
     python calibrate.py --dap FILE --crux FILE
@@ -22,16 +26,19 @@ Standard library only.
 
 import argparse
 import gzip
+import hashlib
 import io
 import json
 import math
 import statistics
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
 DAP_URL = "https://analytics.usa.gov/data/live/all-domains-30-days.json"
 CRUX_URL = "https://raw.githubusercontent.com/zakird/crux-top-lists/main/data/global/current.csv.gz"
+SHARD_URL = "https://raw.githubusercontent.com/k0now/huntsight-data/data/shards/{}.gz"
 
 # Upper bound of each bucket -> lower bound (exclusive).
 BUCKETS = {
@@ -43,6 +50,7 @@ BUCKETS = {
     500000: 100000,
     1000000: 500000,
 }
+DEEP = {5: 5000000, 10: 10000000, 50: 50000000}
 
 OUT = Path(__file__).resolve().parent.parent / "src" / "calibration.json"
 
@@ -77,6 +85,28 @@ def load_crux(raw):
             if b < ranks.get(host, 10**9):
                 ranks[host] = b
     return ranks
+
+
+def load_deep(hosts):
+    """Deep CrUX bucket of each host, from the shards that contain them."""
+    shards = {}
+    for h in hosts:
+        shards.setdefault(hashlib.sha256(h.encode()).hexdigest()[:3], []).append(h)
+
+    def get(shard):
+        text = gzip.decompress(fetch(SHARD_URL.format(shard))).decode()
+        ranks = dict(line.split(",") for line in text.split("\n")[1:] if line)
+        return {h: DEEP[int(ranks[h])] for h in shards[shard] if h in ranks}
+
+    out = {}
+    with ThreadPoolExecutor(16) as ex:
+        for found in ex.map(get, shards):
+            out.update(found)
+    return out
+
+
+def percentile(values, q):
+    return values[min(len(values) - 1, int(len(values) * q))]
 
 
 def mid_rank(bucket):
@@ -126,6 +156,16 @@ def main():
     hi_q = resid[int(len(resid) * 0.84)]
 
     buckets = {}
+    deep = load_deep([h for h in dap if h not in crux])
+    for b in DEEP.values():
+        observed = sorted(v for h, v in dap.items() if deep.get(h) == b and v > 0)
+        buckets[str(b)] = {
+            "visits": round(percentile(observed, 0.5), -2),
+            "low": round(percentile(observed, 0.16), -2),
+            "high": round(percentile(observed, 0.84), -2),
+            "samples": len(observed),
+            "observedMedian": percentile(observed, 0.5),
+        }
     for b in BUCKETS:
         observed = sorted(v for bb, v in points if bb == b)
         est = 10 ** est_log[b]
@@ -139,13 +179,14 @@ def main():
 
     result = {
         "generated": date.today().isoformat(),
-        "source": "analytics.usa.gov (30-day visits) x CrUX top 1M",
-        "samples": len(points),
+        "source": "analytics.usa.gov (30-day visits) x CrUX",
+        "samples": len(points) + sum(buckets[str(b)]["samples"] for b in DEEP.values()),
         "model": {"intercept": round(intercept, 4), "slope": round(slope, 4), "range68": [round(lo_q, 4), round(hi_q, 4)]},
-        "buckets": buckets,
+        "buckets": dict(sorted(buckets.items(), key=lambda kv: int(kv[0]))),
     }
     OUT.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
+    buckets = result["buckets"]
     print(f"{len(points)} matched hosts, central 68% spans {lo_q:+.2f} to {hi_q:+.2f} dex")
     for b, e in buckets.items():
         print(f"  top {int(b):>9,}  est {e['visits']:>13,.0f}  "

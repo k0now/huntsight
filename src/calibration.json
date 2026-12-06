@@ -1,7 +1,7 @@
 {
-  "generated": "2026-12-03",
-  "source": "analytics.usa.gov (30-day visits) x CrUX top 1M",
-  "samples": 523,
+  "generated": "2026-12-06",
+  "source": "analytics.usa.gov (30-day visits) x CrUX",
+  "samples": 2293,
   "model": {
     "intercept": 11.1655,
     "slope": -1.0073,
@@ -59,6 +59,27 @@
       "high": 376700.0,
       "samples": 191,
       "observedMedian": 149083
+    },
+    "5000000": {
+      "visits": 24800,
+      "low": 8300,
+      "high": 84900,
+      "samples": 856,
+      "observedMedian": 24847
+    },
+    "10000000": {
+      "visits": 8300,
+      "low": 2100,
+      "high": 24800,
+      "samples": 496,
+      "observedMedian": 8282
+    },
+    "50000000": {
+      "visits": 4100,
+      "low": 2100,
+      "high": 12400,
+      "samples": 418,
+      "observedMedian": 4141
     }
   }
 }
