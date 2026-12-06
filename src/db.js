@@ -16,7 +16,7 @@ export const BUCKETS = [1000, 5000, 10000, 50000, 100000, 500000, 1000000];
 export const bucketOf = (code) => BUCKETS[code - 1] ?? null;
 export const codeOf = (bucket) => BUCKETS.indexOf(bucket) + 1;
 
-const DB_NAME = 'k0n-visitor';
+const DB_NAME = 'huntsight';
 const DB_VERSION = 2;
 
 let dbPromise = null;

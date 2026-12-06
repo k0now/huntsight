@@ -1,12 +1,14 @@
-<img src="assets/logo.png" width="112" alt="k0n visitor logo">
+<img src="assets/logo.png" width="112" alt="Huntsight logo">
 
-# k0n visitor
+# Huntsight
+
+by k0n
 
 Browser extension (Chrome and Firefox) that estimates a site's monthly visits,
 with a 12-month chart, and tells you if the site runs a bug bounty or VDP.
 Click the icon on any page.
 
-<img src="assets/screenshot.png" width="340" alt="k0n visitor popup on hackerone.com">
+<img src="assets/screenshot.png" width="340" alt="Huntsight popup on hackerone.com">
 
 Use case: before committing to a bug bounty program or VDP, check that its
 targets actually have users. Real traffic means real impact, and a stronger

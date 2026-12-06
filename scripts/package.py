@@ -30,7 +30,7 @@ def main():
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     DIST.mkdir(exist_ok=True)
     for name, build in (("chrome", chrome), ("firefox", firefox)):
-        out = DIST / f"k0n-visitor-{manifest['version']}-{name}.zip"
+        out = DIST / f"huntsight-{manifest['version']}-{name}.zip"
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("manifest.json", json.dumps(build(manifest), indent=2) + "\n")
             for f in FILES:

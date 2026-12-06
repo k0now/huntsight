@@ -1,6 +1,6 @@
 # Privacy policy
 
-k0n visitor does not collect, store or send any personal data. There are no
+Huntsight does not collect, store or send any personal data. There are no
 accounts, analytics or tracking.
 
 ## What the extension downloads
@@ -27,4 +27,4 @@ extension deletes them.
 
 ## Contact
 
-Questions or issues: https://github.com/k0now/k0n-visitor/issues
+Questions or issues: https://github.com/k0now/huntsight/issues

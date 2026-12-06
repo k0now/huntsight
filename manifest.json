@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "k0n visitor",
+  "name": "Huntsight",
   "version": "1.1.0",
   "description": "Monthly traffic estimate of any site, and whether it runs a bug bounty or VDP. Unlimited, local data, no account.",
   "minimum_chrome_version": "110",
   "action": {
     "default_popup": "src/popup.html",
-    "default_title": "k0n visitor",
+    "default_title": "Huntsight",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png",
@@ -27,7 +27,7 @@
   "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage", "alarms"],
   "browser_specific_settings": {
     "gecko": {
-      "id": "k0n-visitor@k0n",
+      "id": "huntsight@k0n",
       "strict_min_version": "128.0",
       "data_collection_permissions": { "required": ["none"] }
     }

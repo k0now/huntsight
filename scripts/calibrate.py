@@ -48,7 +48,7 @@ OUT = Path(__file__).resolve().parent.parent / "src" / "calibration.json"
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "k0n-visitor-calibration"})
+    req = urllib.request.Request(url, headers={"User-Agent": "huntsight-calibration"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 

@@ -50,7 +50,7 @@ async function probeSite() {
   // Many sites answer 200 for any path. A made-up path gives the baseline.
   let baseline = null;
   try {
-    const r = await get(`/k0n-visitor-${Math.random().toString(36).slice(2)}`, opts());
+    const r = await get(`/huntsight-${Math.random().toString(36).slice(2)}`, opts());
     if (r.ok) baseline = (await r.text()).length;
   } catch {}
 
