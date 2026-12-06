@@ -24,7 +24,7 @@ Chrome (110+):
 1. Open `chrome://extensions` and enable Developer mode.
 2. Click "Load unpacked" and select this folder.
 
-Firefox (128+):
+Firefox (140+):
 
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click "Load Temporary Add-on" and select `manifest.json`.
