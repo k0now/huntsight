@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "k0n visitor",
   "version": "1.1.0",
-  "description": "Estimated monthly visits for the current site, from public CrUX and Tranco rankings. Unlimited, offline lookups.",
+  "description": "Monthly traffic estimate of any site, and whether it runs a bug bounty or VDP. Unlimited, local data, no account.",
   "minimum_chrome_version": "110",
   "action": {
     "default_popup": "src/popup.html",
