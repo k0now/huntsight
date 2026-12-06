@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "k0n visitor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Estimated monthly visits for the current site, from public CrUX and Tranco rankings. Unlimited, offline lookups.",
   "minimum_chrome_version": "110",
   "action": {

@@ -6,6 +6,8 @@ Browser extension (Chrome and Firefox) that estimates a site's monthly visits,
 with a 12-month chart, and tells you if the site runs a bug bounty or VDP.
 Click the icon on any page.
 
+<img src="assets/screenshot.png" width="340" alt="k0n visitor popup on hackerone.com">
+
 Use case: before committing to a bug bounty program or VDP, check that its
 targets actually have users. Real traffic means real impact, and a stronger
 report.
@@ -79,6 +81,10 @@ To rebuild the calibration: `python scripts/calibrate.py`
 - [Tranco](https://tranco-list.eu) top 1M, weekly. Le Pochat et al., NDSS 2019.
 - Programs, daily: [arkadiyt/bounty-targets-data](https://github.com/arkadiyt/bounty-targets-data), [disclose/diodb](https://github.com/disclose/diodb), [projectdiscovery/public-bugbounty-programs](https://github.com/projectdiscovery/public-bugbounty-programs).
 - Calibration: US Digital Analytics Program, public domain.
+
+## Privacy
+
+No data is collected. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

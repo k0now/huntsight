@@ -284,14 +284,14 @@ async function renderSiteChecks() {
     if (!known) unique.set(key, { ...p });
     else if (!known.title) known.title = p.title;
   }
-  const shown = [...unique.values()].slice(0, 2);
-  shown.forEach((p, i) => {
+  const shown = [...unique.values()].slice(0, 1);
+  shown.forEach((p) => {
     let text = p.title;
     try {
       const u = new URL(p.url);
       text = text || `${u.hostname}${u.pathname.replace(/\/$/, '')}`;
     } catch {}
-    box.append(row(i === 0 ? 'Policy page' : '', [link(p.url, text)]));
+    box.append(row('Policy page', [link(p.url, text)]));
   });
 
   if (!txt && !shown.length) box.append(node('div', 'row muted', 'No security.txt or disclosure page found'));
