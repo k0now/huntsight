@@ -20,7 +20,10 @@ it, the extension downloads one anonymous shard of the ranking (see
 
 ## Install
 
-Chrome (110+):
+Chrome: install it from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/huntsight/dcnklejliifladmkgdjbgggdbijflapj).
+
+Chrome from source (110+):
 
 1. Open `chrome://extensions` and enable Developer mode.
 2. Click "Load unpacked" and select this folder.
