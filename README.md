@@ -1,8 +1,10 @@
-<img src="assets/logo.png" width="112" alt="Huntsight logo">
+<p align="center">
+  <img src="assets/logo.png" width="112" alt="Huntsight logo">
+</p>
 
-# Huntsight
+<h1 align="center">Huntsight</h1>
 
-by k0n
+<p align="center">by k0n</p>
 
 Browser extension (Chrome and Firefox) that estimates a site's monthly visits,
 with a 12-month chart, and tells you if the site runs a bug bounty or VDP.
